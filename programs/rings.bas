@@ -1,0 +1,19 @@
+10 REM Sixteen rings drawn once in MODE 2, recoloured by palette writes alone,
+20 REM a new set every half second. BREAK to stop
+30 MODE 2:VDU 23,1,0;0;0;0;:PROCrings:PROCasm
+40 CALL go
+190 DEF PROCrings:FOR R%=15 TO 0 STEP -1:GCOL 0,R%:Q%=32+R%*32
+200 MOVE 640+Q%,512:FOR K%=1 TO 24:MOVE 640,512:PLOT 85,640+Q%*COS(K%*PI/12),512+Q%*SIN(K%*PI/12):NEXT:NEXT:ENDPROC
+210 DEF PROCasm
+220 tab=&0A00:FOR T%=0 TO 7:FOR L%=0 TO 15:tab?(T%*16+L%)=L%*16+(((L%+T%) MOD 7+1) EOR 7):NEXT:NEXT
+230 FOR pass%=0 TO 2 STEP 2:P%=&0900
+240 [OPT pass%
+250 .go LDY #0
+260 .fr STY &76:LDA #25:STA &77
+265 .vs LDA #19:JSR &FFF4:DEC &77:BNE vs:LDY &76
+280 ]
+290 FOR I%=0 TO 15:[OPT pass%:LDA tab+I%,Y:STA &FE21:]:NEXT
+300 [OPT pass%
+310 TYA:CLC:ADC #16:AND #127:TAY:JMP fr
+320 ]
+330 NEXT:ENDPROC

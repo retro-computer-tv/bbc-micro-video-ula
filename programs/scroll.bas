@@ -1,0 +1,40 @@
+10 REM The screen moved by the 6845's start address, never the bytes:
+20 REM a character cell at a time, a row at a time, past the end of memory,
+30 REM the four screen sizes, the OS's scroll, a scroll that copies the bytes,
+40 REM and MODE 7. Press any key for each step
+50 PROCasm:MODE 0:VDU 23,1,0;0;0;0;:PROCpic
+60 PROCkey
+70 S%=&600:FOR I%=1 TO 40:S%=S%+1:PROCst(S%,2):NEXT
+80 PROCkey:S%=&600:PROCst(S%,1)
+90 FOR I%=1 TO 40:S%=S%+80:IF S%>=&1000 THEN S%=S%-&A00
+100 PROCst(S%,5):NEXT
+110 PROCkey:PROCst(&FC0,1):PROCkey
+120 FOR L%=0 TO 3:?&FE40=4+8*(L% AND 1):?&FE40=5+8*(L% DIV 2):PROCkey:NEXT
+130 ?&FE40=4:?&FE40=&0D:PROCst(&600,1)
+140 CLS
+150 FOR I%=1 TO 64:PRINT "LINE ";I%;" OF 64: THE OS MOVES THE PICTURE, NOT THE BYTES";:A%=19:CALL &FFF4:CALL &FFF4:CALL &FFF4:CALL &FFF4:PRINT:NEXT
+160 PROCkey:FOR I%=1 TO 5:CALL lf:NEXT:PROCkey
+170 CLS:PROCpic:PROCkey
+180 ?&70=&80:?&71=&32:?&72=0:?&73=&30:CALL soft:PROCkey
+190 FOR I%=1 TO 6:?&70=&80:?&71=&32:?&72=0:?&73=&30:CALL soft:NEXT:PROCkey
+200 MODE 7
+210 FOR I%=1 TO 60:PRINT "MODE 7 LINE ";I%:NEXT:PROCkey
+220 END
+300 DEF PROCst(V%,F%):A%=19:CALL &FFF4:X%=V% MOD 256:Y%=V% DIV 256:CALL setc:FOR J%=2 TO F%:A%=19:CALL &FFF4:NEXT:ENDPROC
+310 DEF PROCpic:FOR R%=0 TO 31:PRINT TAB(0,R%);"ROW ";RIGHT$("0"+STR$R%,2);" &";~(&3000+R%*640);" ";STRING$(6,"0123456789");:NEXT:ENDPROC
+320 DEF PROCasm:FOR pass%=0 TO 2 STEP 2:P%=&0900
+330 [OPT pass%
+340 .setc LDA #12:STA &FE00:STY &FE01:LDA #13:STA &FE00:STX &FE01:RTS
+350 .lf LDA #10:JSR &FFEE:RTS
+360 .soft LDY #0:LDX #77
+370 .sp LDA (&70),Y:STA (&72),Y:INY:BNE sp:INC &71:INC &73:DEX:BNE sp
+380 .sq LDA (&70),Y:STA (&72),Y:INY:BPL sq
+390 LDA #&80:STA &72:LDA #&7D:STA &73:LDX #5:LDA #0
+400 .cl LDY #127
+410 .c2 STA (&72),Y:DEY:BPL c2:LDA &72:EOR #&80:STA &72:BNE c3:INC &73
+420 .c3 LDA #0:DEX:BNE cl
+430 RTS
+440 ]:NEXT:ENDPROC
+900 DEF PROCkey
+910 *FX15,1
+920 K%=GET:ENDPROC

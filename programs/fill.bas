@@ -1,0 +1,24 @@
+10 REM Screen memory filled from its start (&3000), a byte at a time,
+20 REM in MODE 0 and then in MODE 2. Press any key when each is full
+30 PROCasm
+40 FOR M%=0 TO 2 STEP 2
+50 MODE M%:VDU 23,1,0;0;0;0;
+60 ?&70=0:?&71=&30:IF M%=0 THEN ?&72=&FF:?&73=&AA ELSE ?&72=&3F:?&73=&3C
+70 FOR S%=1 TO 32:X%=1:CALL fill:A%=19:CALL &FFF4:CALL &FFF4:CALL &FFF4:NEXT
+80 FOR S%=1 TO 76:X%=8:CALL fill:A%=19:CALL &FFF4:NEXT
+90 FOR S%=1 TO 155:X%=128:CALL fill:A%=19:CALL &FFF4:NEXT
+100 PROCkey
+110 NEXT
+120 MODE 7:END
+140 DEF PROCasm:FOR pass%=0 TO 2 STEP 2:P%=&0900
+150 [OPT pass%
+160 .fill LDY #0
+170 .lp LDA &70:AND #8:BEQ a:LDA &73:JMP b
+180 .a LDA &72
+190 .b STA (&70),Y
+200 INC &70:BNE c:INC &71
+210 .c DEX:BNE lp:RTS
+220 ]:NEXT:ENDPROC
+900 DEF PROCkey
+910 *FX15,1
+920 K%=GET:ENDPROC
